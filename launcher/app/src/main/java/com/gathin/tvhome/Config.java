@@ -150,7 +150,7 @@ final class Config {
     final int wifiLabelWidth;
     /** Decode wallpapers in 32-bit colour instead of RGB_565 (config.xml wallpaper_true_color). */
     final boolean wallpaperTrueColor;
-    /** The focused tile and the glass highlight swing past their target before settling (config.xml, focus_overshoot). */
+    /** The focused tile zooms past its size before settling (config.xml, focus_overshoot). */
     final boolean focusOvershoot;
     final String vpnApp;
     final boolean showHomeSettingsShortcut;

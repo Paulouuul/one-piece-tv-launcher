@@ -110,7 +110,7 @@ adiciona 45° a partir da posição atual.
 | Classe | Uso | Descrição |
 |---|---|---|
 | `Wood` | tile sem foco | moldura com textura de madeira, bisel e rebites nos cantos |
-| `Rope` | tile com foco | corda trançada dourada (vermelha durante a movimentação de um app); ao receber foco, as tranças se deslocam ao longo da corda, um realce percorre o tile e duas faíscas são exibidas |
+| `Rope` | tile com foco | corda trançada dourada (vermelha durante a movimentação de um app, em que ela não desliza até o novo lugar: surge no tile e dá a mesma volta; sem a skin, o contorno também aparece direto no novo lugar); ao receber foco, as tranças se deslocam ao longo da corda, um realce percorre o tile e duas faíscas são exibidas |
 | `Paper` | cards do Continuar assistindo | superfície com textura de papel, bordas escurecidas e sombra; renderizada uma vez por tamanho e mantida em cache de bitmap |
 | `MapEdge`, `InkMark`, `ChosenMark`, `PaperTag`, `InkUnderline`, `CardMark` | menus, painéis, diálogos, configurações | bordas, marcadores de foco e marcador de opção selecionada |
 
@@ -145,6 +145,7 @@ personagem e, à esquerda, o logo, que é substituído pelo balão de fala duran
 |---|---|---|---|---|
 | `res/raw/luffy_talk.webp` | 34 | 83 ms (alguns de 166 ms) | 3,4 s, em loop | durante a fala |
 | `res/raw/luffy_idle.webp` | 40 | 67 ms (15 qps) | 2,7 s, em loop | após a fala |
+| `res/raw/luffy_still.webp` | 1 (o quadro 7 da `luffy_idle`) | estático | | parado: menus abertos, antes da primeira fala |
 
 Formato: 400 × 225 px, WebP com perda, **sem canal alfa**. O painel é opaco, e os cantos arredondados são recortados
 pela View. Os arquivos são decodificados com `ImageDecoder` e `setTargetSize()` no tamanho do painel. Na transição
@@ -168,6 +169,11 @@ entre as duas animações, a anterior faz fade-out por cima da nova em 350 ms.
 4. **Fim** (`afterSpeech()`): troca para `luffy_idle`, fade-out do balão e retorno do logo com escala de 30% para
    100% e rotação de −12° para 0° (`OvershootInterpolator`, 550 ms).
 5. **Repouso:** após 2 minutos sem entrada do usuário, a animação conclui o ciclo atual e para (seção 9.1).
+6. **Menus abertos:** enquanto um menu flutuante da Home está aberto (Entradas, menu do timão, menu do tile,
+   cartões de módulo, biblioteca de apps), o personagem fica parado em `luffy_still` e a fala é interrompida,
+   como já acontecia sob o painel da tecla Configurações. Ao fechar o último menu, o giro recomeça
+   (`LuffyGreeting.hold()`, chamado por `MainActivity.glassPopup()`). Se um menu abre outro, o giro não recomeça
+   entre os dois.
 
 Se o áudio falhar, o balão e a animação seguem normalmente. Um tempo-limite de 6,5 s (`SPEECH_MAX_MS`) encerra a
 fala caso o `MediaPlayer` não notifique o fim.
@@ -309,7 +315,7 @@ Além disso, o fundo da Home é um bitmap de hardware, que não pode ser movido 
   `MemoryTrimPolicy.shouldRelease()` aprovar, a mesma rotina do `onTrimMemory` é executada.
 - A rotina libera o fundo, as animações do personagem, os pôsteres (cache e cards) e, como antes, os bitmaps dos
   tiles.
-- No `onStart`, o fundo e o primeiro quadro estático do personagem (`ensureStill()`) são restaurados de forma
+- No `onStart`, o fundo e o quadro estático do personagem (`ensureStill()`, a `luffy_still`) são restaurados de forma
   síncrona, e os pôsteres são recarregados pelo fluxo normal de retorno à Home.
 - Sem pressão de memória, nada é liberado e o retorno à Home não sofre atraso.
 

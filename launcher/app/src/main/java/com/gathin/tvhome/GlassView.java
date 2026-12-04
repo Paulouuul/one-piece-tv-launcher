@@ -117,9 +117,9 @@ public class GlassView extends View {
         invalidate();
     }
 
-    /** One Piece skin: the rope's focus move, as the highlight lands on a tile. */
+    /** One Piece skin: the rope's focus move, as the highlight lands on a tile (the red one while carrying). */
     void playRope() {
-        if (ropeFrame != null && accent == 0) ropeFrame.play();
+        if (ropeFrame != null) (accent == 0 ? ropeFrame : ropeCarried).play();
     }
 
     @Override

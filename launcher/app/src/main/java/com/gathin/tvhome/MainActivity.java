@@ -2031,6 +2031,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         appLibrary = new AppLibraryDialog(this, animations, reducedMotion, appLibrarySelection, libraryOkOpens, adapter::containsPackage, () -> reloadApps(false), () -> {
             appLibrary = null;
             openPopup = null;
+            luffyAfterPopup();
             if (libraryFromTopBar) {
                 libraryFromTopBar = false;
                 btnLibraryTop.requestFocus();
@@ -2049,6 +2050,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
         }, libraryExcludedApps);
         openPopup = appLibrary.popup;
+        if (luffy != null) luffy.hold(true, true);
         appLibrary.show();
     }
 
@@ -2110,6 +2112,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             springY.cancel();
             glass.setTranslationX(x);
             glass.setTranslationY(y);
+        } else if (onePiece && reordering && !reducedMotion) {
+            // One Piece skin: the carried tile's rope does not slide across the screen (the tiles themselves swap
+            // places); it lands on the tile and plays the same rope move as a focus does everywhere else.
+            springX.cancel();
+            springY.cancel();
+            glass.setTranslationX(x);
+            glass.setTranslationY(y);
+            glass.playRope();
         } else {
             springX.animateToFinalPosition(x - glassScrollShiftX);
             springY.animateToFinalPosition(y - glassScrollShift);
@@ -4136,9 +4146,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         popup.setElevation(0f);
         popup.setOnDismissListener(() -> {
             if (openPopup == popup) openPopup = null;
+            luffyAfterPopup();
         });
         openPopup = popup;
+        if (luffy != null) luffy.hold(true, true);
         return popup;
+    }
+
+    /**
+     * A menu over Home closed: Luffy turns again unless another opened in its place (a menu's row can open the next
+     * one, so this waits a beat for it).
+     */
+    private void luffyAfterPopup() {
+        if (luffy == null) return;
+        root.post(() -> {
+            if (openPopup == null && luffy != null) luffy.hold(false, resumed);
+        });
     }
 
     /** Drop in: fade and unfold from the top edge, hanging under the anchor pill. */

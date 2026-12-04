@@ -52,6 +52,8 @@ final class LuffyGreeting {
     private static final long BUBBLE_HOLD_MS = 0;
     /** Without a key for this long, the hat spin finishes the loop it is in and Luffy rests; the next key resumes it. */
     private static final long IDLE_REST_MS = 2 * 60_000L;
+    /** A menu or panel floats over Home (it takes the keys itself, so Home is not paused): Luffy stands still. */
+    private boolean held;
 
     private final Context ctx;
     private final float density;
@@ -144,7 +146,7 @@ final class LuffyGreeting {
         header.addView(box, lp);
 
         // Luffy still, until the greeting plays.
-        show(load(R.raw.luffy_idle, 0), false);
+        show(load(R.raw.luffy_still, 0), false);
 
         // Too little room beside the clock and the date (a long date, large text): leave the greeting out.
         View clock = home.findViewById(R.id.clock), date = home.findViewById(R.id.date);
@@ -253,7 +255,7 @@ final class LuffyGreeting {
      * {@link #stop()} froze starts again, without the voice.
      */
     void resumeIdle() {
-        if (speaking || !greeted) return;
+        if (speaking || !greeted || held) return;
         if (shown instanceof AnimatedImageDrawable && ((AnimatedImageDrawable) shown).isRunning()) return;
         show(load(R.raw.luffy_idle, AnimatedImageDrawable.REPEAT_INFINITE), true);
         handler.removeCallbacks(rest);
@@ -270,12 +272,27 @@ final class LuffyGreeting {
 
     /** A key on Home: a resting Luffy spins again, and the rest is put off for another {@link #IDLE_REST_MS}. */
     void userActive() {
-        if (speaking || !greeted || !(shown instanceof AnimatedImageDrawable)) return;
+        if (speaking || !greeted || held) return;
+        if (!(shown instanceof AnimatedImageDrawable)) {
+            resumeIdle();   // he stood in his still pose (a panel was over Home): the spin starts again
+            return;
+        }
         AnimatedImageDrawable spin = (AnimatedImageDrawable) shown;
         spin.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
         if (!spin.isRunning()) spin.start();
         handler.removeCallbacks(rest);
         handler.postDelayed(rest, IDLE_REST_MS);
+    }
+
+    /**
+     * A menu or panel opens over Home ({@code on}) or the last one closes: while one is open Luffy stands still, as
+     * he does under the Settings-key panel, and the idle spin carries on once it is gone.
+     */
+    void hold(boolean on, boolean homeInFront) {
+        if (held == on) return;
+        held = on;
+        if (on) stop();
+        else if (homeInFront) resumeIdle();
     }
 
     /** Home left: the voice and the animation stop, Luffy stands still and the bubble goes. */
@@ -296,12 +313,12 @@ final class LuffyGreeting {
         logo.setScaleY(1f);
         logo.setRotation(0f);
         logo.setVisibility(View.VISIBLE);
-        if (was) show(load(R.raw.luffy_idle, 0), false);
+        if (was) show(load(R.raw.luffy_still, 0), false);
     }
 
     /** Home is back after release(): Luffy stands in his first frame again until the greeting or the spin starts. */
     void ensureStill() {
-        if (shown == null) show(load(R.raw.luffy_idle, 0), false);
+        if (shown == null) show(load(R.raw.luffy_still, 0), false);
     }
 
     void release() {
